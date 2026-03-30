@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(PYTHONPATH=$PYTHONPATH:. python3 orchestrator/orchestrator.py)",
+      "Bash(export PYTHONIOENCODING=utf-8)",
+      "Bash(export PYTHONPATH=$PYTHONPATH:.)",
+      "Bash(python3 orchestrator/orchestrator.py)",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(gh repo:*)",
+      "Bash(git remote:*)",
+      "Bash(git push:*)",
+      "Bash(\"AI_Employee_Vault/Inbox/meeting_notes.txt\")",
+      "Bash(\"AI_Employee_Vault/Inbox/urgent_task.txt\")",
+      "Bash(python3 watchers/gmail_watcher.py)",
+      "Bash(python3 orchestrator/orchestrator.py --iterations 1)",
+      "Bash(python3 watchers/whatsapp_watcher/whatsapp_watcher.py)",
+      "Bash(python3 orchestrator/orchestrator.py --iterations 2)",
+      "Bash(rm -rf AI_Employee_Vault/Needs_Action/* AI_Employee_Vault/Plans/* AI_Employee_Vault/Pending_Approval/* AI_Employee_Vault/Approved/* AI_Employee_Vault/Rejected/*)",
+      "Bash(\"AI_Employee_Vault/Inbox/project_proposal.txt\")",
+      "Bash(python3 watchers/filesystem_watcher.py)",
+      "Bash(git reset:*)",
+      "Bash(gh auth:*)",
+      "Bash(git config:*)"
+    ]
+  }
+}

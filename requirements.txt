@@ -1,0 +1,2 @@
+# No external dependencies required for Bronze Tier basic implementation
+# watchdog (for more advanced filesystem events in Silver tier)
