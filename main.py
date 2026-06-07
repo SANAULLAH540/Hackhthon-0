@@ -82,15 +82,29 @@ def start_master_agent():
     print("Press Ctrl+C to gracefully shut down the agent.")
     print("="*60 + "\n")
 
-    # 4. Keep main thread alive
+    # 4. Monitoring & Auto-Restart Loop
     try:
         while True:
-            # Check if any process has crashed
             for i, proc in enumerate(processes):
                 if proc.poll() is not None:
-                    name = components[i][0]
-                    print(f"⚠️  CRITICAL: Component {name} has stopped.")
-            time.sleep(5)
+                    name, script_path = components[i]
+                    print(f"⚠️  WARNING: Component {name} stopped. Attempting restart...")
+                    
+                    # Restart the process
+                    full_path = os.path.join(os.getcwd(), script_path[0])
+                    new_proc = subprocess.Popen(
+                        [sys.executable, full_path],
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        text=True,
+                        env=env,
+                        encoding='utf-8',
+                        bufsize=1
+                    )
+                    processes[i] = new_proc
+                    threading.Thread(target=pipe_output, args=(name, new_proc.stdout), daemon=True).start()
+                    print(f"🔄 {name} Layer Restarted.")
+            time.sleep(10)
     except KeyboardInterrupt:
         print("\n\n🛑 Shutting down Master Agent...")
         for proc in processes:

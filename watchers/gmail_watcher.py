@@ -40,7 +40,11 @@ class GmailWatcher(BaseWatcher):
                     # Search for unread emails
                     status, messages = mail.search(None, 'UNSEEN')
                     if status == 'OK':
-                        for num in messages[0].split():
+                        # Limit to last 10 emails to avoid flooding
+                        email_ids = messages[0].split()
+                        recent_emails = email_ids[-10:] if len(email_ids) > 10 else email_ids
+                        
+                        for num in recent_emails:
                             status, data = mail.fetch(num, '(RFC822)')
                             if status == 'OK':
                                 raw_email = data[0][1]

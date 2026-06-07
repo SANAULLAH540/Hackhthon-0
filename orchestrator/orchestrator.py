@@ -283,5 +283,4 @@ print('Autonomous artifact created!')
 
 if __name__ == "__main__":
     orch = Orchestrator(os.getcwd())
-    # Run a few iterations for testing
-    orch.run(iterations=1)
+    orch.run()

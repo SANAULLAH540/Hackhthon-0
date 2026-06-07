@@ -79,4 +79,4 @@ original_file: {filename}
 
 if __name__ == "__main__":
     watcher = FileSystemWatcher("AI_Employee_Vault/Inbox", "AI_Employee_Vault/Needs_Action")
-    watcher.watch(iterations=1)
+    watcher.watch()
