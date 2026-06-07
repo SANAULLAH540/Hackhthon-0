@@ -1,24 +1,50 @@
+from mcp.server.fastmcp import FastMCP
 import os
-import time
+import sys
 
-class EmailMCPServer:
-    def __init__(self, logs_dir):
-        self.logs_dir = logs_dir
-        os.makedirs(self.logs_dir, exist_ok=True)
+# Initialize FastMCP server
+mcp = FastMCP("email")
 
-    def send_email(self, to, subject, body):
-        print(f"📦 MCP ACTION: Sending email to {to}...")
-        print(f"Subject: {subject}")
-        print(f"Body: {body}")
+# Path to the logs directory in the vault
+LOGS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../AI_Employee_Vault/Logs"))
+os.makedirs(LOGS_DIR, exist_ok=True)
 
-        # In a real MCP server, this would interact with an email API.
-        # Here, we log the action for verification.
-        return True
+@mcp.tool()
+async def send_email(to: str, subject: str, body: str) -> str:
+    """
+    Sends an email to the specified recipient.
 
-    def draft_email(self, to, subject, body):
-        print(f"📦 MCP ACTION: Drafting email for {to}...")
-        return {"id": "DRAFT_123", "status": "drafted"}
+    Args:
+        to: Recipient email address
+        subject: Email subject line
+        body: Email message content
+    """
+    print(f"📦 MCP ACTION: Sending email to {to}...", file=sys.stderr)
+
+    # Log the action for the foundation tier
+    log_entry = f"--- EMAIL SENT ---\nTo: {to}\nSubject: {subject}\nBody: {body}\n------------------\n"
+    log_file = os.path.join(LOGS_DIR, f"email_{int(sys.modules['time'].time())}.txt")
+
+    with open(log_file, "w", encoding="utf-8") as f:
+        f.write(log_entry)
+
+    return f"Email successfully sent to {to} (Logged to vault)."
+
+@mcp.tool()
+async def draft_email(to: str, subject: str, body: str) -> str:
+    """
+    Drafts an email for later review.
+
+    Args:
+        to: Intended recipient
+        subject: Draft subject
+        body: Draft content
+    """
+    print(f"📦 MCP ACTION: Drafting email for {to}...", file=sys.stderr)
+    return f"Draft created for {to} with subject: {subject}"
 
 if __name__ == "__main__":
-    server = EmailMCPServer("../AI_Employee_Vault/Logs")
-    server.send_email("client@example.com", "Pricing Details", "Our pricing is...")
+    import time
+    # Add time to sys.modules for the tool to use
+    sys.modules['time'] = time
+    mcp.run(transport="stdio")

@@ -22,7 +22,11 @@
       "Bash(python3 watchers/filesystem_watcher.py)",
       "Bash(git reset:*)",
       "Bash(gh auth:*)",
-      "Bash(git config:*)"
+      "Bash(git config:*)",
+      "WebSearch",
+      "Bash(pip install:*)",
+      "Bash(python:*)",
+      "Bash(git status *)"
     ]
   }
 }
