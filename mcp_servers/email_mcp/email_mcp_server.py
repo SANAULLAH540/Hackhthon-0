@@ -1,50 +1,55 @@
 from mcp.server.fastmcp import FastMCP
 import os
 import sys
+import smtplib
+from email.mime.text import MIMEText
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
 
 # Initialize FastMCP server
 mcp = FastMCP("email")
 
-# Path to the logs directory in the vault
-LOGS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../AI_Employee_Vault/Logs"))
-os.makedirs(LOGS_DIR, exist_ok=True)
+GMAIL_USER = os.getenv("GMAIL_USER")
+GMAIL_PASS = os.getenv("GMAIL_APP_PASSWORD")
 
 @mcp.tool()
 async def send_email(to: str, subject: str, body: str) -> str:
     """
-    Sends an email to the specified recipient.
+    Sends an actual email to the specified recipient using Gmail SMTP.
 
     Args:
         to: Recipient email address
         subject: Email subject line
         body: Email message content
     """
-    print(f"📦 MCP ACTION: Sending email to {to}...", file=sys.stderr)
+    if not GMAIL_USER or not GMAIL_PASS:
+        return "❌ Error: GMAIL_USER or GMAIL_APP_PASSWORD not set in .env"
 
-    # Log the action for the foundation tier
-    log_entry = f"--- EMAIL SENT ---\nTo: {to}\nSubject: {subject}\nBody: {body}\n------------------\n"
-    log_file = os.path.join(LOGS_DIR, f"email_{int(sys.modules['time'].time())}.txt")
+    try:
+        msg = MIMEText(body)
+        msg['Subject'] = subject
+        msg['From'] = GMAIL_USER
+        msg['To'] = to
 
-    with open(log_file, "w", encoding="utf-8") as f:
-        f.write(log_entry)
-
-    return f"Email successfully sent to {to} (Logged to vault)."
+        print(f"📦 MCP ACTION: Sending real email to {to}...", file=sys.stderr)
+        
+        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
+           smtp_server.login(GMAIL_USER, GMAIL_PASS)
+           smtp_server.sendmail(GMAIL_USER, [to], msg.as_string())
+        
+        return f"✅ Email successfully sent to {to} via Gmail SMTP."
+    except Exception as e:
+        return f"❌ Failed to send email: {str(e)}"
 
 @mcp.tool()
 async def draft_email(to: str, subject: str, body: str) -> str:
     """
-    Drafts an email for later review.
-
-    Args:
-        to: Intended recipient
-        subject: Draft subject
-        body: Draft content
+    Drafts an email for later review (Simulated).
     """
     print(f"📦 MCP ACTION: Drafting email for {to}...", file=sys.stderr)
     return f"Draft created for {to} with subject: {subject}"
 
 if __name__ == "__main__":
-    import time
-    # Add time to sys.modules for the tool to use
-    sys.modules['time'] = time
     mcp.run(transport="stdio")

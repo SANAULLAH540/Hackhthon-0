@@ -2,73 +2,100 @@ import subprocess
 import time
 import os
 import sys
+import threading
+from dotenv import load_dotenv
 
-# ASCII Art for a professional start
-BANNER = """
-==================================================
-   🚀 PERSONAL AI EMPLOYEE: DEMO MODE 🚀
-==================================================
-"""
+# Load environment variables
+load_dotenv()
 
-def run_seamless_demo():
-    print(BANNER)
+def pipe_output(name, stream):
+    """Prefixed output piping for professional console look."""
+    prefix = f"[{name}] "
+    for line in iter(stream.readline, ''):
+        if line:
+            print(f"{prefix}{line.strip()}")
+    stream.close()
+
+def start_master_agent():
+    print("="*60)
+    print("🤖 PERSONAL AI EMPLOYEE: MASTER CONTROL ONLINE")
+    print("="*60)
+
+    # 1. Initialize Vault structure
+    vault_dirs = [
+        "AI_Employee_Vault/Inbox",
+        "AI_Employee_Vault/Needs_Action",
+        "AI_Employee_Vault/Done/Tasks",
+        "AI_Employee_Vault/Done/Evidence",
+        "AI_Employee_Vault/Plans",
+        "AI_Employee_Vault/Logs"
+    ]
+    for d in vault_dirs:
+        os.makedirs(d, exist_ok=True)
+
+    # 2. Define components to run
+    components = [
+        ("EYES-FILES", ["watchers/filesystem_watcher.py"]),
+        ("EYES-GMAIL", ["watchers/gmail_watcher.py"]),
+        ("BRAIN", ["orchestrator/orchestrator.py"])
+    ]
+
+    # Check Gmail credentials
+    if not os.getenv("GMAIL_USER") or not os.getenv("GMAIL_APP_PASSWORD"):
+        print("⚠️  WARNING: Gmail credentials missing in .env. Gmail watcher will fail.")
+
+    processes = []
+    threads = []
+
+    # 3. Start components
+    print("\nInitializing autonomous layers...")
     
-    # 1. Setup
-    inbox = "AI_Employee_Vault/Inbox"
-    os.makedirs(inbox, exist_ok=True)
-    
-    print("Step 1: Initializing System Components...")
-    # Start the watcher and orchestrator with UTF-8 encoding environment
+    # Set environment for UTF-8 support
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
-    
-    watcher_proc = subprocess.Popen([sys.executable, "watchers/filesystem_watcher.py"], 
-                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, encoding="utf-8")
-    orch_proc = subprocess.Popen([sys.executable, "orchestrator/orchestrator.py"], 
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, encoding="utf-8")
-    
-    time.sleep(2) # Let them warm up
-    
-    print("Step 2: Dropping a Task into the Inbox...")
-    task_file = os.path.join(inbox, "mission_critical.txt")
-    with open(task_file, "w") as f:
-        f.write("URGENT: Analyze the quarterly projections and draft an email to the board.")
-    
-    print(f"✅ Created Task: {task_file}")
-    print("\nStep 3: Watching Autonomous Flow (Perception -> Reasoning -> Action)\n")
-    print("-" * 50)
-    
-    # Monitor output for a few seconds to show the flow
-    start_time = time.time()
-    try:
-        while time.time() - start_time < 20:
-            # Read and print output from orchestrator (the brain)
-            line = orch_proc.stdout.readline()
-            if line:
-                print(f"[BRAIN] {line.strip()}")
-            
-            # Also check watcher for detection
-            w_line = watcher_proc.stdout.readline()
-            if w_line:
-                print(f"[EYES]  {w_line.strip()}")
-                
-            time.sleep(0.1)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        watcher_proc.terminate()
-        orch_proc.terminate()
 
-    print("-" * 50)
-    print("\nStep 4: Verifying Results...")
-    done_tasks = os.listdir("AI_Employee_Vault/Done/Tasks")
-    if done_tasks:
-        print(f"✅ Success! {len(done_tasks)} tasks processed autonomously.")
-        print(f"📄 Latest Plan: AI_Employee_Vault/Plans/plan_{done_tasks[-1]}")
-    
-    print("\n==================================================")
-    print("   ✨ DEMO COMPLETE: READY FOR RECORDING ✨")
-    print("==================================================")
+    for name, script_path in components:
+        try:
+            full_path = os.path.join(os.getcwd(), script_path[0])
+            proc = subprocess.Popen(
+                [sys.executable, full_path],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                env=env,
+                encoding='utf-8',
+                bufsize=1
+            )
+            processes.append(proc)
+            
+            # Start a thread to pipe the output with a prefix
+            t = threading.Thread(target=pipe_output, args=(name, proc.stdout), daemon=True)
+            t.start()
+            threads.append(t)
+            
+            print(f"✅ {name} Layer Started.")
+        except Exception as e:
+            print(f"❌ Failed to start {name}: {e}")
+
+    print("\n" + "="*60)
+    print("🚀 ALL SYSTEMS ONLINE. MONITORING VAULT & INBOX.")
+    print("Press Ctrl+C to gracefully shut down the agent.")
+    print("="*60 + "\n")
+
+    # 4. Keep main thread alive
+    try:
+        while True:
+            # Check if any process has crashed
+            for i, proc in enumerate(processes):
+                if proc.poll() is not None:
+                    name = components[i][0]
+                    print(f"⚠️  CRITICAL: Component {name} has stopped.")
+            time.sleep(5)
+    except KeyboardInterrupt:
+        print("\n\n🛑 Shutting down Master Agent...")
+        for proc in processes:
+            proc.terminate()
+        print("👋 Systems Offline. Goodbye.")
 
 if __name__ == "__main__":
-    run_seamless_demo()
+    start_master_agent()
