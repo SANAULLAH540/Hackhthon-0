@@ -61,10 +61,18 @@ class GmailWatcher(BaseWatcher):
                                 if msg.is_multipart():
                                     for part in msg.walk():
                                         if part.get_content_type() == "text/plain":
-                                            body = part.get_payload(decode=True).decode()
+                                            payload = part.get_payload(decode=True)
+                                            try:
+                                                body = payload.decode('utf-8')
+                                            except UnicodeDecodeError:
+                                                body = payload.decode('latin-1', errors='replace')
                                             break
                                 else:
-                                    body = msg.get_payload(decode=True).decode()
+                                    payload = msg.get_payload(decode=True)
+                                    try:
+                                        body = payload.decode('utf-8')
+                                    except UnicodeDecodeError:
+                                        body = payload.decode('latin-1', errors='replace')
                                 
                                 self.create_email_task(sender, subject, body)
                                 # Mark as read is automatic with FETCH in some cases, 
